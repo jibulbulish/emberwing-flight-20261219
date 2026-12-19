@@ -5,8 +5,8 @@
 export function applyShot(f, name) {
   if (name === '1') {
     Object.assign(f, {
-      x: -30, y: 172, z: 330, heading: 0.04, pitch: 0.03, roll: -0.10,
-      speed: 54, throttle: 0.74, fuel: 94, hull: 100, gearDown: false,
+      x: -18, y: 160, z: 500, heading: 0.03, pitch: 0.03, roll: -0.12,
+      speed: 56, throttle: 0.78, fuel: 94, hull: 100, gearDown: false,
       time: 38, score: 0, ring: 0, ringsHit: 0, vspeed: 1.6,
       message: 'Gate 1 ahead — thread the golden ring', messageUntil: 1e9,
     });

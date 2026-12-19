@@ -12,9 +12,30 @@ export function drawAircraft(ctx, f) {
   ctx.rotate(bank);
   ctx.scale(1, pitchSquash);
 
+  // Wingtip vortices: twin ribbons of dawn-lit vapour streaming back and
+  // curling away whenever she is working the air hard.
+  for (const dir of [-1, 1]) {
+    for (let k = 0; k < 22; k++) {
+      const t = k / 22;
+      const vx = dir * (268 - t * 60) + Math.sin(f.time * 3 + k * 0.7 + dir) * 9 * t;
+      const vy = -2 + t * 150 + Math.cos(f.time * 2.4 + k * 0.55) * 6 * t;
+      ctx.fillStyle = `rgba(255,238,220,${0.20 * (1 - t)})`;
+      ctx.beginPath();
+      ctx.ellipse(vx, vy, 7 + t * 30, 3.5 + t * 11, dir * 0.5, 0, 7);
+      ctx.fill();
+    }
+  }
   // Soft shadow of the airframe on the haze below her.
   ctx.fillStyle = 'rgba(30,26,48,0.20)';
   ctx.beginPath(); ctx.ellipse(6, 66, 238, 26, 0, 0, 7); ctx.fill();
+  // Golden rim light along the wing's leading edge, catching the sunrise.
+  ctx.strokeStyle = 'rgba(255,196,107,0.85)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(dir * 30, 10);
+    ctx.lineTo(dir * 268, -14 - Math.abs(f.roll) * 8);
+    ctx.stroke();
+  }
 
   const cream = '#f3e5c8', ember = '#d95d39', emberDark = '#b54427', ink = '#33302e';
 

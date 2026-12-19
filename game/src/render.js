@@ -59,15 +59,29 @@ function groundColor(h, slope, dist) {
 }
 
 export function drawSky(ctx, f) {
-  const g = ctx.createLinearGradient(0, 0, 0, H * 0.72);
-  g.addColorStop(0, '#2c3a6e'); g.addColorStop(0.38, '#6a5a94');
-  g.addColorStop(0.66, '#d97b5f'); g.addColorStop(0.88, '#f7b267');
-  g.addColorStop(1, '#ffd9a0');
+  // Dawn patrol: cobalt overhead melting through rose and apricot to a
+  // honeyed horizon, so the vale below reads green and alive, not dusk-dim.
+  const g = ctx.createLinearGradient(0, 0, 0, H * 0.78);
+  g.addColorStop(0, '#27407c'); g.addColorStop(0.30, '#5d6fb4');
+  g.addColorStop(0.55, '#c97a8e'); g.addColorStop(0.78, '#f49c63');
+  g.addColorStop(0.93, '#ffc46b'); g.addColorStop(1, '#ffe3a3');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // The sun sits low over the western ridge; it slides as you turn.
-  const sunAz = -1.15;
+  // A faint rainbow stands over the eastern meadows after the night rain.
+  ctx.save();
+  ctx.globalAlpha = 0.20; ctx.lineWidth = 13;
+  const rainbow = ['#ff6b6b', '#ffa94d', '#ffd93d', '#6bcb77', '#4d96ff', '#9b5de5'];
+  rainbow.forEach((col, i) => {
+    ctx.strokeStyle = col;
+    ctx.beginPath();
+    ctx.arc(W * 0.86, H * 0.66, 300 - i * 14, Math.PI * 1.08, Math.PI * 1.72);
+    ctx.stroke();
+  });
+  ctx.restore();
+  // The sun climbs over the north-east ridge, ahead-left on the gate run;
+  // it slides across the sky as you turn, with rays and a warm halo.
+  const sunAz = -0.20;
   let rel = ((sunAz - f.heading) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-  const sx = W / 2 + Math.tan(rel) * 760, sy = H * 0.40;
+  const sx = W / 2 + Math.tan(rel) * 760, sy = H * 0.335;
   if (Math.abs(rel) < 1.2) {
     const glow = ctx.createRadialGradient(sx, sy, 8, sx, sy, 340);
     glow.addColorStop(0, 'rgba(255,236,190,0.95)');
@@ -93,6 +107,35 @@ export function drawSky(ctx, f) {
     ctx.beginPath();
     ctx.moveTo(bx - 13, by + flap); ctx.quadraticCurveTo(bx - 4, by - 4, bx, by);
     ctx.quadraticCurveTo(bx + 4, by - 4, bx + 13, by + flap); ctx.stroke();
+  }
+  // Three festival balloons drift over the vale, striped and bobbing, each
+  // with its little wicker basket — landmarks you can steer by.
+  const balloons = [
+    { x: 300, y: 150, s: 1.0, cols: ['#e63946', '#f6ecd8', '#e63946', '#f6ecd8'] },
+    { x: 980, y: 112, s: 0.72, cols: ['#2a9d8f', '#f4d35e', '#2a9d8f', '#f4d35e'] },
+    { x: 1120, y: 205, s: 0.5, cols: ['#7b5ea7', '#f6ecd8', '#e88ca0', '#f6ecd8'] },
+  ];
+  for (const b of balloons) {
+    const bob = Math.sin(f.time * 0.5 + b.x) * 7;
+    const bx = b.x + Math.sin(f.time * 0.07 + b.y) * 16, by = b.y + bob, s = b.s;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(bx, by, 34 * s, 40 * s, 0, 0, 7); ctx.clip();
+    b.cols.forEach((col, i) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(bx - 34 * s + i * 17 * s, by - 42 * s, 17 * s, 84 * s);
+    });
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath(); ctx.ellipse(bx - 13 * s, by - 16 * s, 9 * s, 18 * s, -0.4, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(60,42,30,0.85)'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(bx - 15 * s, by + 34 * s); ctx.lineTo(bx - 8 * s, by + 52 * s);
+    ctx.moveTo(bx + 15 * s, by + 34 * s); ctx.lineTo(bx + 8 * s, by + 52 * s);
+    ctx.stroke();
+    ctx.fillStyle = '#8a5a33';
+    ctx.fillRect(bx - 9 * s, by + 52 * s, 18 * s, 13 * s);
+    ctx.fillStyle = '#6e4525';
+    ctx.fillRect(bx - 9 * s, by + 52 * s, 18 * s, 4 * s);
   }
 }
 
@@ -121,7 +164,27 @@ export function drawTerrain(ctx, cam, f) {
     const hc = terrainHeight(x0 + step / 2, z0 + step / 2);
     const slope = Math.abs(terrainHeight(x0 + step, z0) - terrainHeight(x0, z0)) / step
       + Math.abs(terrainHeight(x0, z0 + step) - terrainHeight(x0, z0)) / step;
-    ctx.fillStyle = css(groundColor(hc, slope, q.d));
+    let col = groundColor(hc, slope, q.d);
+    // Patchwork farmland on the flat valley floor: wheat gold, young green,
+    // ploughed umber and lavender, in big hedged fields a pilot reads at once.
+    if (hc > WATER_Y + 2 && hc < 62 && slope < 0.16 && q.d < 3400) {
+      const fi = Math.floor(q.i / 3), fj = Math.floor(q.j / 3);
+      let hn = (fi * 374761393 + fj * 668265263) | 0;
+      hn = Math.imul(hn ^ (hn >> 13), 1274126177);
+      const pick = ((hn ^ (hn >> 16)) >>> 0) % 6;
+      const fields = [
+        [196, 168, 84], [110, 168, 82], [128, 96, 64],
+        [150, 132, 178], [88, 150, 96], [214, 188, 110],
+      ];
+      if (pick < 5) col = mix(col, fields[pick], 0.55);
+    }
+    // Sun glitter on the river and lake: bright flecks that twinkle as the
+    // camera moves, so the water reads as water from a thousand feet.
+    if (hc < WATER_Y + 1) {
+      const tw = Math.sin(q.i * 12.9898 + q.j * 78.233 + f.time * 2.2) * 43758.5453;
+      if (tw - Math.floor(tw) > 0.82) col = mix(col, [255, 226, 170], 0.65);
+    }
+    ctx.fillStyle = css(col);
     ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
@@ -177,8 +240,32 @@ export function drawRings(ctx, cam, f) {
     if (!c || c.d > 5200) return;
     const r = RING_RADIUS * c.s;
     if (r < 3) return;
+    // A pillar of light stands under the lit gate, rooting it in the vale
+    // and calling you in from across the valley.
+    if (next) {
+      const foot = project(cam, gate.x, terrainHeight(gate.x, gate.z), gate.z);
+      if (foot) {
+        const beam = ctx.createLinearGradient(c.x, c.y, foot.x, foot.y);
+        beam.addColorStop(0, 'rgba(255,209,102,0.34)');
+        beam.addColorStop(1, 'rgba(255,209,102,0.02)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(c.x - r * 0.16, c.y); ctx.lineTo(c.x + r * 0.16, c.y);
+        ctx.lineTo(foot.x + r * 0.5, foot.y); ctx.lineTo(foot.x - r * 0.5, foot.y);
+        ctx.closePath(); ctx.fill();
+      }
+    }
     ctx.save();
     ctx.translate(c.x, c.y);
+    // Soft inner glow so the ring feels like lit glass, not a wire hoop.
+    if (next) {
+      const halo = ctx.createRadialGradient(0, 0, r * 0.55, 0, 0, r * 1.25);
+      halo.addColorStop(0, 'rgba(255,209,102,0)');
+      halo.addColorStop(0.72, 'rgba(255,209,102,0.20)');
+      halo.addColorStop(1, 'rgba(255,209,102,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(0, 0, r * 1.25, 0, 7); ctx.fill();
+    }
     ctx.lineWidth = Math.max(2, r * 0.075);
     ctx.strokeStyle = next ? '#ffd166' : done ? 'rgba(120,220,170,0.5)' : 'rgba(190,200,230,0.55)';
     if (next) { ctx.shadowColor = '#ffb703'; ctx.shadowBlur = 26; }
@@ -266,10 +353,20 @@ export function drawClouds(ctx, cam, f) {
     if (!p || p.d > 6000) continue;
     const s = 190 * p.s;
     if (s < 8) continue;
-    ctx.fillStyle = 'rgba(255,222,200,0.22)';
+    // Dawn-lit cumulus: rose bellies, cream tops, a bright rim toward the sun.
     for (const [ox, oy, r] of [[0, 0, 1], [-0.8, 0.16, 0.72], [0.85, 0.14, 0.78], [0.2, -0.3, 0.66]]) {
+      ctx.fillStyle = 'rgba(244,164,164,0.30)';
+      ctx.beginPath();
+      ctx.ellipse(p.x + ox * s, p.y + oy * s * 0.4 + s * 0.07, r * s, r * s * 0.34, 0, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,224,0.42)';
       ctx.beginPath();
       ctx.ellipse(p.x + ox * s, p.y + oy * s * 0.4, r * s, r * s * 0.34, 0, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(p.x + ox * s - r * s * 0.25, p.y + oy * s * 0.4 - r * s * 0.16,
+        r * s * 0.55, r * s * 0.18, 0, 0, 7);
       ctx.fill();
     }
   }
