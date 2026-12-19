@@ -7,9 +7,13 @@
 A complete little flight game that runs offline in a desktop browser from
 static files — no library, no network request, every pixel drawn by its own
 code. You fly the Emberwing, a cream-and-ember taildragger, from a chase
-camera over Kestrel Vale at golden hour: a procedural valley of pine ridges
-and snow peaks, a winding river, Lake Embermere, the lit windows of
-Emberfall town, two windmills and a lighthouse to navigate by.
+camera over Kestrel Vale at dawn: a procedural valley of pine ridges
+and snow peaks, patchwork farmland in wheat, lavender and young green, a
+winding river and Lake Embermere glittering with sun flecks, the lit
+windows of Emberfall town, two windmills, a lighthouse, three striped
+festival balloons and a faint rainbow to navigate by. Wingtip vortices
+stream behind her in the turns, each golden gate stands on a pillar of
+light, and rose-bellied cumulus drift over the ridges.
 
 ## The sortie
 
